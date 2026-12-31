@@ -1,0 +1,218 @@
+:root {
+    --g: #00ff41;
+    --d: #008f11;
+    color-scheme: dark
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0
+}
+
+body {
+    background: #000;
+    color: var(--g);
+    font: 16px/1.6 'JetBrains Mono', 'Fira Code', monospace;
+    overflow-x: hidden
+}
+
+html.screen-frozen,
+body.screen-frozen {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+}
+
+body.screen-frozen button,
+body.screen-frozen nav {
+    touch-action: none;
+    pointer-events: none;
+    opacity: .6;
+}
+
+canvas,
+.crt {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none
+}
+
+#rain {
+    opacity: .4
+}
+
+#fx {
+    z-index: 1
+}
+
+.crt {
+    z-index: 3
+}
+
+main {
+    position: relative;
+    z-index: 2
+}
+
+section {
+    display: none;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(72px + env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom));
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 20px
+}
+
+section.on {
+    display: flex
+}
+
+h1,
+h2 {
+    text-shadow: 0 0 12px var(--g)
+}
+
+h1 {
+    font-size: clamp(1.2rem, 5vw, 2rem)
+}
+
+h2 {
+    font-size: clamp(1.1rem, 5vw, 2rem)
+}
+
+button {
+    font: inherit;
+    color: var(--g);
+    background: #000c;
+    border: 1px solid var(--g);
+    padding: 12px 16px;
+    min-height: 48px;
+    cursor: pointer;
+    touch-action: manipulation
+}
+
+button:hover,
+button:focus-visible {
+    background: var(--g);
+    color: #000;
+    outline: 2px solid var(--g);
+    outline-offset: 3px
+}
+
+button[hidden] {
+    display: none
+}
+
+nav {
+    position: fixed;
+    z-index: 4;
+    right: 12px;
+    top: calc(10px + env(safe-area-inset-top));
+    display: flex;
+    gap: 8px
+}
+
+#log {
+    width: min(100%, 560px);
+    min-height: 15em;
+    text-align: left;
+    white-space: pre-wrap;
+    font: inherit;
+    font-size: .85rem
+}
+
+.bar {
+    width: min(100%, 560px);
+    height: 12px;
+    border: 1px solid var(--d)
+}
+
+#fill {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--g)
+}
+
+#num {
+    font-size: min(55vw, 16rem);
+    font-weight: 800;
+    line-height: 1;
+    text-shadow: 0 0 40px var(--g)
+}
+
+.big {
+    font-size: clamp(2.6rem, 13.5vw, 8rem);
+    line-height: 1.05;
+    font-weight: 800
+}
+
+.big span {
+    display: block
+}
+
+#reveal p {
+    max-width: 34em;
+    white-space: pre-line;
+    text-shadow: 0 0 6px #000, 0 0 6px #000
+}
+
+.name-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: min(100%, 340px);
+}
+
+.name-box[hidden] {
+    display: none;
+}
+
+.name-box label {
+    font-size: .85rem;
+    letter-spacing: .08em;
+    opacity: .9;
+}
+
+.name-box input {
+    width: 100%;
+    font: inherit;
+    color: var(--g);
+    background: #000d;
+    border: 1px solid var(--g);
+    padding: 12px 14px;
+    min-height: 48px;
+    text-align: center;
+    outline: none;
+    touch-action: manipulation;
+}
+
+.name-box input::placeholder {
+    color: #00ff4177;
+}
+
+.name-box input:focus {
+    box-shadow: 0 0 14px #00ff4166;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+}

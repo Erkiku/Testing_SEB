@@ -1,0 +1,12 @@
+.cur{display:inline-block;width:.6em;height:1.1em;background:var(--g);vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.crt{background:repeating-linear-gradient(#0000 0 2px,#0006 2px 4px);box-shadow:inset 0 0 120px #000;animation:flick 4s steps(2) infinite}
+@keyframes flick{50%{opacity:.85}}
+.glitch{animation:glitch .35s steps(2)}
+@keyframes glitch{20%{transform:translate(-6px,2px) skewX(8deg);text-shadow:4px 0 #008f11,-4px 0 #fff}60%{transform:translate(5px,-2px);filter:contrast(2)}}
+.pop{animation:pop .9s ease-out both}
+@keyframes pop{0%{opacity:0;transform:scale(2.2)}25%{opacity:1;transform:scale(1)}100%{opacity:.2;transform:scale(.8)}}
+#reveal.on>*{animation:rise .9s ease-out both}#reveal.on>h3{animation-delay:.8s}#reveal.on>p{animation-delay:1.3s}#reveal.on>button{animation-delay:1.8s}
+.big span{animation:rise .8s ease-out both}.big span:nth-child(2){animation-delay:.25s}.big span:nth-child(3){animation-delay:.5s}
+@keyframes rise{from{opacity:0;transform:translateY(24px);filter:blur(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
