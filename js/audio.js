@@ -66,34 +66,56 @@ const Sound = (() => {
     });
   }
   const lines = [
-    'Suno... ek aur saal guzar gaya.',
-    'Woh purani yaadein, woh hansi, woh lamhe... sab dil ke bahut kareeb hain.',
-    'Ab ek nayi shuruat ka waqt aa gaya hai.',
-    'Teen... do... ek.'
+    'Suno yaar... ek aur saal guzar gaya.',
+    'Woh purani baatein, woh hansi, woh saath guzare lamhe... aaj bhi dil ke bahut kareeb hain.',
+    'Zindagi chalti rehti hai, par kuch log aur yaadein hamesha special rehti hain.',
+    'Ab ek nayi shuruat ka waqt aa gaya hai... teen, do, ek.'
   ];
+  function pickNaturalVoice() {
+    const all = speechSynthesis.getVoices() || [];
+    if (!all.length) return null;
+    const score = v => {
+      let s = 0;
+      const lang = (v.lang || '').toLowerCase();
+      const name = (v.name || '').toLowerCase();
+      // Prefer Indian English / Hindi voices first
+      if (lang === 'en-in' || lang === 'en_in') s += 50;
+      else if (lang.startsWith('hi-in') || lang.startsWith('hi_in')) s += 40;
+      else if (lang.startsWith('en')) s += 15;
+      // Strongly prefer natural / neural / online human-sounding voices
+      if (/natural|neural|online|premium|enhanced|studio/i.test(name)) s += 35;
+      if (/google|microsoft\s+(neerja|prabhat|swara|madhur|aria|jenny)|apple|siri/i.test(name)) s += 20;
+      if (/neerja|prabhat|rishi|veena|lekha|heera|ravi|priya|aditi|swara|madhur/i.test(name)) s += 15;
+      return s;
+    };
+    return [...all].sort((a, b) => score(b) - score(a))[0];
+  }
   function speak() {
     stopVoice();
     if (!on || muted) return;
     if (file('voice')) return;
     if (!window.speechSynthesis) return;
-    const allVoices = speechSynthesis.getVoices();
-    // Prefer warm Indian English (en-IN) voices for an authentic nostalgic Indian feel
-    const indian = allVoices.find(v => /^en[-_]IN$/i.test(v.lang))
-      || allVoices.find(v => /india|ravi|heera|priya|rishi|veena|lekha|neerja|prabhat/i.test(v.name))
-      || allVoices.find(v => /^hi[-_]IN$/i.test(v.lang))
-      || allVoices.find(v => v.lang && v.lang.startsWith('en'));
-    tone(523.25, .6, .04, 'triangle', 659.25);
+    const voice = pickNaturalVoice();
+    tone(523.25, .6, .035, 'triangle', 659.25);
     const messages = [
       ...lines,
       CONFIG.voiceMessage,
-      `Naya saal ${CONFIG.year} tumhare liye dher saari khushiyan, sukoon, aur woh pyaari yaadein lekar aaye... jo kabhi na bhoolein.`
+      `Naya saal ${CONFIG.year} tumhare liye dher saari khushiyan, sukoon, aur aisi yaadein lekar aaye jo zindagi bhar yaad rahein.`
     ];
+    // Queue sentences sequentially with natural breathing pauses
+    let delay = 0;
     messages.forEach(text => {
       const u = new SpeechSynthesisUtterance(text);
-      if (indian) { u.voice = indian; u.lang = indian.lang || 'en-IN'; }
+      if (voice) { u.voice = voice; u.lang = voice.lang || 'en-IN'; }
       else { u.lang = 'en-IN'; }
-      u.pitch = .94; u.rate = .84;
-      speechSynthesis.speak(u);
+      u.pitch = 1.0;
+      u.rate = 0.92;
+      u.volume = 1.0;
+      setTimeout(() => {
+        if (!muted && on) { try { speechSynthesis.speak(u); } catch (_) {} }
+      }, delay);
+      // Natural pause proportional to sentence length
+      delay += Math.max(2600, Math.min(5400, text.length * 72));
     });
   }
   function stopVoice() {

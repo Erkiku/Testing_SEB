@@ -50,20 +50,23 @@ const ScreenFreeze = (() => {
   return { lock, unlock };
 })();
 
-// Personal links: index.html?to=Rahul&from=Abhishek
+// Personal links: supports ?to=Rahul, ?name=Rahul, ?n=Rahul, ?u=Rahul, or #Rahul
 const query = new URLSearchParams(location.search);
-let to = (query.get('to') || '').trim().slice(0, 30);
-const from = (query.get('from') || '').trim().slice(0, 30);
+const hashName = decodeURIComponent((location.hash || '').replace(/^#/, '')).trim().slice(0, 30);
 const savedName = (() => { try { return (localStorage.getItem('mg27_name') || '').trim().slice(0, 30); } catch (_) { return ''; } })();
+const urlTo = (query.get('to') || query.get('name') || query.get('n') || query.get('u') || hashName || '').trim().slice(0, 30);
+let to = urlTo || savedName;
+const from = (query.get('from') || query.get('by') || '').trim().slice(0, 30);
 
 function applyNames(recipient, sender) {
   to = (recipient || '').trim().slice(0, 30);
   if (to) {
     CONFIG.recipientName = to;
     CONFIG.voiceMessage = `Happy New Year, ${to}!`;
+    try { localStorage.setItem('mg27_name', to); } catch (_) {}
   } else {
     CONFIG.recipientName = 'MY DEAR FRIEND';
-    CONFIG.voiceMessage = 'Happy New Year, my dear friend!';
+    CONFIG.voiceMessage = 'Happy New Year, mere pyaare dost!';
   }
   if (sender) CONFIG.senderName = sender;
 }
@@ -71,11 +74,7 @@ applyNames(to, from);
 
 const $ = id => document.getElementById(id);
 const nameBox = $('nameBox'), nameInput = $('nameInput');
-if (to && nameBox) {
-  nameBox.hidden = true;
-} else if (nameInput && savedName) {
-  nameInput.value = savedName;
-}
+if (nameBox) nameBox.hidden = true;
 let run = 0, timers = [];
 
 function show(id) {
@@ -125,21 +124,40 @@ function reveal() {
   if (CONFIG.autoReplay) timers.push(setTimeout(play, 30000));
 }
 
-$('start').onclick = () => {
-  if (!to && nameInput) {
-    const typed = nameInput.value.trim().slice(0, 30);
-    if (typed) {
-      applyNames(typed, from);
-      try { localStorage.setItem('mg27_name', typed); } catch (_) {}
-    }
-  }
-  if (nameInput) nameInput.blur();
+let started = false;
+let audioUnlockedOnGesture = false;
+
+function ensureAudioUnlocked() {
+  if (audioUnlockedOnGesture) return;
+  audioUnlockedOnGesture = true;
   Sound.unlock(CONFIG.enableSound);
+  Sound.ambience(CONFIG.audioDurationMs);
   const root = document.documentElement;
   if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+}
+
+function startExperience() {
+  if (started) return;
+  started = true;
+  Sound.unlock(CONFIG.enableSound);
   ScreenFreeze.lock(CONFIG.audioDurationMs);
   Sound.ambience(CONFIG.audioDurationMs);
   play();
+  // If browser autoplay policy blocks sound before first touch, unlock seamlessly on first tap anywhere
+  const onFirstGesture = () => {
+    ensureAudioUnlocked();
+    removeEventListener('pointerdown', onFirstGesture, true);
+    removeEventListener('touchstart', onFirstGesture, true);
+    removeEventListener('keydown', onFirstGesture, true);
+  };
+  addEventListener('pointerdown', onFirstGesture, true);
+  addEventListener('touchstart', onFirstGesture, true);
+  addEventListener('keydown', onFirstGesture, true);
+}
+
+$('start').onclick = () => {
+  ensureAudioUnlocked();
+  startExperience();
 };
 if (nameInput) {
   nameInput.addEventListener('keydown', e => { if (e.key === 'Enter') $('start').click(); });
@@ -160,3 +178,8 @@ $('voice').onclick = () => { Sound.speak(); };
 addEventListener('pointerdown', e => { if (!e.target.closest('button')) Effects.tap(e.clientX, e.clientY); });
 if (window.speechSynthesis) speechSynthesis.getVoices();
 Rain.run(CONFIG.enableMatrixRain);
+
+// Auto-start immediately on load — no click required
+window.addEventListener('load', () => {
+  setTimeout(startExperience, 120);
+});
