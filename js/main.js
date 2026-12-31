@@ -11,7 +11,7 @@ const CONFIG = {
   autoReplay: false
 };
 
-// Keep mobile screen locked (no scroll/zoom/pull-to-refresh) & awake for 45 seconds
+// Keep mobile screen locked (no scroll/zoom/pull-to-refresh/accidental back or key interrupts) & awake for 45s
 const ScreenFreeze = (() => {
   let wakeLock = null, active = false, timer = 0;
   function blockTouch(e) {
@@ -19,6 +19,20 @@ const ScreenFreeze = (() => {
   }
   function blockClick(e) {
     if (active) { e.preventDefault(); e.stopPropagation(); }
+  }
+  function blockKey(e) {
+    if (!active) return;
+    // Suppress accidental keyboard interrupts (Backspace, Space, Enter, Escape, Arrows, Tab, etc.)
+    e.preventDefault();
+    e.stopPropagation();
+    return false;
+  }
+  function blockContext(e) {
+    if (active) e.preventDefault();
+  }
+  function blockPopState() {
+    if (!active) return;
+    try { history.pushState({ mg27Lock: true }, '', location.href); } catch (_) {}
   }
   async function acquireWakeLock() {
     if (!('wakeLock' in navigator) || document.hidden || !active) return;
@@ -34,15 +48,27 @@ const ScreenFreeze = (() => {
     document.body.classList.remove('screen-frozen');
     removeEventListener('touchmove', blockTouch, { passive: false });
     removeEventListener('click', blockClick, true);
+    removeEventListener('keydown', blockKey, true);
+    removeEventListener('keyup', blockKey, true);
+    removeEventListener('keypress', blockKey, true);
+    removeEventListener('contextmenu', blockContext, true);
+    removeEventListener('popstate', blockPopState);
     releaseWakeLock();
   }
   function lock(durationMs = CONFIG.audioDurationMs) {
     clearTimeout(timer);
     active = true;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     document.documentElement.classList.add('screen-frozen');
     document.body.classList.add('screen-frozen');
     addEventListener('touchmove', blockTouch, { passive: false });
     addEventListener('click', blockClick, true);
+    addEventListener('keydown', blockKey, true);
+    addEventListener('keyup', blockKey, true);
+    addEventListener('keypress', blockKey, true);
+    addEventListener('contextmenu', blockContext, true);
+    addEventListener('popstate', blockPopState);
+    try { history.pushState({ mg27Lock: true }, '', location.href); } catch (_) {}
     acquireWakeLock();
     timer = setTimeout(unlock, durationMs);
   }
@@ -143,16 +169,14 @@ function startExperience() {
   ScreenFreeze.lock(CONFIG.audioDurationMs);
   Sound.ambience(CONFIG.audioDurationMs);
   play();
-  // If browser autoplay policy blocks sound before first touch, unlock seamlessly on first tap anywhere
+  // Ensure audio unlocks cleanly if browser autoplay policy requires a first touch
   const onFirstGesture = () => {
     ensureAudioUnlocked();
     removeEventListener('pointerdown', onFirstGesture, true);
     removeEventListener('touchstart', onFirstGesture, true);
-    removeEventListener('keydown', onFirstGesture, true);
   };
   addEventListener('pointerdown', onFirstGesture, true);
   addEventListener('touchstart', onFirstGesture, true);
-  addEventListener('keydown', onFirstGesture, true);
 }
 
 $('start').onclick = () => {
